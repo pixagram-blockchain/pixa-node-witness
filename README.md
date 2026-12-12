@@ -17,7 +17,7 @@ If you want the social API (`bridge.*`, follow, tags), you want an API node
 instead — that is a different, much heavier stack:
 [pixagram-blockchain/pixa-node-api](https://github.com/pixagram-blockchain/pixa-node-api).
 
-**The repository's name.** This repository is `pixa-node-witness`; until 2026-12-12 it was
+**The repository's name.** This repository is `pixa-node-witness`; until December 2026 it was
 `witness`. A clone made under the earlier name keeps working, because GitHub redirects it. Keep
 the directory you have, under the name it has: Compose names the setup's network after the
 directory, and a second clone beside a running node would fight it for the container names. To
