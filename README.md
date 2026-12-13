@@ -272,7 +272,7 @@ producing when scheduled.
 
 | Path | Purpose |
 |---|---|
-| `docker-compose.yml` | `pixacore` (hived, `pixarex/pixacore:1.31.1`) |
+| `docker-compose.yml` | `pixacore` (hived, `pixarex/pixacore:1.31.1`), `bigmac-feed` (`pixarex/bigmac-feed:v1.3.0`), and `init_permissions`, a one-shot that gives `pixagram/` to uid 1000 before the node starts |
 | `pixagram/config.ini` | hived config — witness plus the two APIs the feed needs |
 | `.env` | `WITNESS_ACCOUNT` and `WITNESS_WIF` for the feed (git-ignored) |
 | `pixagram/` | mounted as the datadir; holds `blockchain/`, `p2p/` after first run |
@@ -435,5 +435,15 @@ through a third party.
 docker compose logs -f bigmac-feed
 ```
 
-Adjust `--token-price` in `docker-compose.yml` if the PIXA/USD reference moves.
+The feed needs no price setting. It prices a Big Mac in the currency of the country your
+server is in (detected from its public IP; `--country=CH` or `--bigmac-price="7.30 CHF"` in a
+`docker-compose.override.yml` picks it yourself) and reads PIXA's price from the market. When the
+market gives no fair value, it publishes nothing that hour and the chain keeps your last feed.
+`--token-price` is only a placeholder for that case and is off by default; do not use it to steer
+the feed. To see what it would publish, without a key:
+
+```bash
+docker run --rm pixarex/bigmac-feed:v1.3.0 --dry-run --once --witness=your-account
+```
+
 Remove the service if you publish your feed by other means.
