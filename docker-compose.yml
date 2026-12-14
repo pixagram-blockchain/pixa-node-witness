@@ -76,7 +76,7 @@ services:
   #   WITNESS_WIF=your-active-key
   # then chmod 600 .env
   bigmac-feed:
-    image: pixarex/bigmac-feed:v1.3.0
+    image: pixarex/bigmac-feed:v1.5.0
     container_name: witness_bigmac_feed
     depends_on:
       pixacore:
