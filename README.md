@@ -272,7 +272,7 @@ producing when scheduled.
 
 | Path | Purpose |
 |---|---|
-| `docker-compose.yml` | `pixacore` (hived, `pixarex/pixacore:1.31.1`), `bigmac-feed` (`pixarex/bigmac-feed:v1.5.0`), and `init_permissions`, a one-shot that gives `pixagram/` to uid 1000 before the node starts |
+| `docker-compose.yml` | `pixacore` (hived, `pixarex/pixacore:1.31.1`), `bigmac-feed` (`pixarex/bigmac-feed:v1.6.0`), and `init_permissions`, a one-shot that gives `pixagram/` to uid 1000 before the node starts |
 | `pixagram/config.ini` | hived config — witness plus the two APIs the feed needs |
 | `.env` | `WITNESS_ACCOUNT` and `WITNESS_WIF` for the feed (git-ignored) |
 | `pixagram/` | mounted as the datadir; holds `blockchain/`, `p2p/` after first run |
@@ -435,12 +435,17 @@ through a third party.
 docker compose logs -f bigmac-feed
 ```
 
-The feed needs no price setting. It prices a Big Mac in the currency of the country your
-server is in (detected from its public IP; `--country=CH` or `--bigmac-price="7.30 CHF"` in a
+The feed needs no price setting. It prices a Big Mac in the currency of the country or territory
+your server is in (detected from its public IP; `--country=CH` or `--bigmac-price="7.30 CHF"` in a
 `docker-compose.override.yml` picks it yourself), using the pick-up price in Pixa's
 [price list](https://github.com/pixagram-blockchain/bigmac-feed/blob/main/latest.csv). If your
-country has no row there, or its country cannot be told, the feed publishes nothing until you set
-`--bigmac-price`. It reads PIXA's price from two markets, Coinstore's PIXA/USDT book and the
+country has no row there, the feed still publishes, with an estimate: the median of the prices of
+its region, converted into your currency. Its log says that the price is an estimate;
+[report the price you pay](https://github.com/pixagram-blockchain/bigmac-feed#reporting-a-price)
+and it replaces the estimate for every witness in your country. If the server's country cannot be
+told, the feed publishes nothing until you set `--country` or `--bigmac-price`.
+
+It reads PIXA's price from two markets, Coinstore's PIXA/USDT book and the
 WPIXA / SWAP.HIVE pool on [Pixa Markets](https://pixa.markets), and uses their average, or the one
 that answers when the other does not. When no market gives a fair value, it publishes nothing that
 hour and the chain keeps your last feed.
@@ -448,7 +453,28 @@ hour and the chain keeps your last feed.
 the feed. To see what it would publish, without a key:
 
 ```bash
-docker run --rm pixarex/bigmac-feed:v1.5.0 --dry-run --once --witness=your-account
+docker run --rm pixarex/bigmac-feed:v1.6.0 --dry-run --once --witness=your-account
 ```
+
+It shows the detected country, its Big Mac price and whether that is an estimate, and which markets
+answered.
+
+### Moving to a new version of the feed
+
+The feed has its own releases, and `docker-compose.yml` pins one: `pixarex/bigmac-feed:v1.6.0`
+since December 2026. v1.6.0 is v1.5.0 with the estimate for a country without a price and two more
+services asked for the server's country. When the pinned version moves, on a node that already
+runs 1.31.1:
+
+```bash
+git pull                                   # the new image tag
+docker compose up -d bigmac-feed           # pulls it and starts the feed again; the node keeps running
+docker compose logs --tail 20 bigmac-feed
+```
+
+A node still on 1.30.1 gets the feed with
+[Upgrading to 1.31.1](#upgrading-to-1311-hardfork-31) instead. If a
+`docker-compose.override.yml` of yours has an `image:` line for `bigmac-feed`, it overrides the
+repository's: take it out, or the feed stays on the version it names.
 
 Remove the service if you publish your feed by other means.
