@@ -29,9 +29,22 @@ services:
     entrypoint:
       - /bin/bash
       - -lc
+      # Seed nodes: where the node finds the network while it knows no peer yet.
+      # One that answers is enough. They are given here, next to the one in
+      # pixagram/config.ini, because that file holds your signing key and is kept
+      # away from `git pull`: a seed added there would not reach a witness that
+      # already runs, and would stop its next pull.
+      #
       # HIVED_EXTRA_ARGS lets you pass one-off flags without editing this file,
       # e.g. HIVED_EXTRA_ARGS=--replay-blockchain docker compose up -d pixacore
-      - ulimit -n 1048576; exec /home/hived/docker_entrypoint.sh /home/hived/bin/hived ${HIVED_EXTRA_ARGS:-}
+      - >-
+        ulimit -n 1048576; exec /home/hived/docker_entrypoint.sh /home/hived/bin/hived
+        --p2p-seed-node=pixarex.net:2001
+        --p2p-seed-node=merlion.surf:2001
+        --p2p-seed-node=blockforge.lol:2001
+        --p2p-seed-node=boitata.quest:2001
+        --p2p-seed-node=pixa-dubai.xyz:2001
+        ${HIVED_EXTRA_ARGS:-}
 
     ports:
       # P2P - MUST be open to the internet, or you cannot sync or see blocks.

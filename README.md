@@ -1,7 +1,7 @@
 # Pixagram witness
 
 Minimal docker-compose stack for a Pixagram witness node. It joins the network
-over P2P at `api.pixagram.com:2001`, validates blocks and produces blocks in
+over P2P through its seed nodes, validates blocks and produces blocks in
 your scheduled slot, and publishes a price feed. No HAF, no PostgreSQL, no
 Hivemind, no public API.
 
@@ -200,7 +200,7 @@ docker compose up -d
 docker compose logs -f pixacore
 ```
 
-The node syncs from the seed over P2P, then follows live blocks. Once it is
+The node syncs from its seed nodes over P2P, then follows live blocks. Once it is
 caught up and your witness is in the active schedule you will see:
 
 ```
@@ -229,6 +229,26 @@ Fix it and restart.
 over the internal docker network and has no host binding at all, so it is
 unreachable from outside the machine. Do not add one: a witness serving a
 public API attracts load that makes it miss blocks.
+
+### Seed nodes
+
+A node that knows no peer yet finds the network through its seed nodes, the
+public API nodes on their port 2001. One that answers is enough: the node learns
+the other peers from it and keeps them in `pixagram/p2p/`.
+
+| Seed | Where it is set |
+|---|---|
+| `api.pixagram.com:2001` | `pixagram/config.ini` |
+| `pixarex.net:2001`, `merlion.surf:2001`, `blockforge.lol:2001`, `boitata.quest:2001`, `pixa-dubai.xyz:2001` | hived's command line in `docker-compose.yml` |
+
+The five are in the compose file and not in `config.ini` because your `config.ini`
+is kept away from `git pull` ("Required edits before first start", above):
+a seed added to the template would not reach you, and would stop your next pull.
+A witness that already runs has its peers and needs none of them.
+
+A node that stays at block 0 and logs
+`No P2P data (block/transaction) received in last 30 seconds` reaches no seed:
+check that port 2001 can go out as well as come in.
 
 ---
 
@@ -272,7 +292,7 @@ producing when scheduled.
 
 | Path | Purpose |
 |---|---|
-| `docker-compose.yml` | `pixacore` (hived, `pixarex/pixacore:1.31.1`), `bigmac-feed` (`pixarex/bigmac-feed:v1.6.0`), and `init_permissions`, a one-shot that gives `pixagram/` to uid 1000 before the node starts |
+| `docker-compose.yml` | `pixacore` (hived, `pixarex/pixacore:1.31.1`, with five of its [seed nodes](#seed-nodes)), `bigmac-feed` (`pixarex/bigmac-feed:v1.6.0`), and `init_permissions`, a one-shot that gives `pixagram/` to uid 1000 before the node starts |
 | `pixagram/config.ini` | hived config — witness plus the two APIs the feed needs |
 | `.env` | `WITNESS_ACCOUNT` and `WITNESS_WIF` for the feed (git-ignored) |
 | `pixagram/` | mounted as the datadir; holds `blockchain/`, `p2p/` after first run |
