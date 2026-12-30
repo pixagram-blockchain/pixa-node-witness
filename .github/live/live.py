@@ -34,7 +34,7 @@ def rpc(node, method, params=None, timeout=20):
     ip = inspect(SETUPS[node], '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
     if not ip:
         raise RuntimeError(f'{node} has no address')
-    body = json.dumps({'jsonrpc': '2.0', 'method': method, 'params': params or {}, 'id': 1}).encode()
+    body = json.dumps({'jsonrpc': '2.0', 'method': method, 'params': {} if params is None else params, 'id': 1}).encode()
     answer = json.load(urllib.request.urlopen(urllib.request.Request(f'http://{ip}:7777', body), timeout=timeout))
     if 'error' in answer:
         raise RuntimeError(f"{node} {method}: {answer['error']['message'][:300]}")
@@ -132,7 +132,7 @@ def step_upgrade():
             h = head('operator')
             seen.append((time.time(), bool(h), h['age'] if h else None))
             time.sleep(1)
-    w = threading.Thread(target=watch); w.start()
+    w = threading.Thread(target=watch, daemon=True); w.start()
     start = time.time()
     status, _ = paste(f'{HOME}/operator', readme_block(f'{HOME}/operator.new/README.md'))
     print(f'\nstatus {status}, {time.time() - start:.0f} s')
