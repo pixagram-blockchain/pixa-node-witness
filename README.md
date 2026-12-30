@@ -346,17 +346,31 @@ The upgrade is a pull and a one-off replay of the block log, because 1.32.1 cann
 file of another version. Names, data directory, `config.ini` and `.env` stay as they are.
 
 ```bash
-git pull                                   # picks up the 1.32.1 tag in docker-compose.yml
-grep image: docker-compose.yml             # must show pixarex/pixacore:1.32.1. If it does not, stop here
-docker compose pull pixacore               # the old node keeps producing while the image downloads
-docker compose stop pixacore
-HIVED_EXTRA_ARGS="--force-replay --exit-before-sync" docker compose run --rm --no-deps pixacore
+git pull &&                                # picks up the 1.32.1 tag in docker-compose.yml
+grep 'pixarex/pixacore:1.32.1' docker-compose.yml &&   # shows the new image. If nothing comes, see below
+docker compose pull pixacore &&            # the old node keeps producing while the image downloads
+docker compose stop pixacore &&
+HIVED_EXTRA_ARGS="--force-replay --exit-before-sync" docker compose run --rm --no-deps pixacore &&
 docker compose up -d                       # the node and the price feed
 ```
 
+Paste it as one block: with `&&` a line runs only if the one before it worked. So if the image
+can't be downloaded, the old node keeps running and nothing has changed. Try again later.
+
+At the end `docker compose ps` has to show the node as `Up`. Ctrl+C or a lost SSH connection during the
+replay leaves it off or restarting. Then paste the block again.
+
 The replay reads the block log on your own disk. For 3.3 million blocks it took one minute on a
-server with 4 cores, and up to three on a busy one, so a witness misses one to three blocks. If the
-pull fails, stop there: the old node is still running, and nothing has changed.
+server with 4 cores, and up to three on a busy one, so a witness misses one to three blocks.
+
+If your node is stopped and the new image can't be downloaded, this starts the old one again, without
+a replay, as long as 1.32.1 has never run on your data:
+
+```bash
+sed -i 's#pixarex/pixacore:1.32.1#pixarex/pixacore:1.31.1#' docker-compose.yml && docker compose up -d
+```
+
+Before the next try, `git checkout docker-compose.yml` takes that change back.
 
 Keep the node running on 2026-12-31 around 12:00 UTC, with the right time (NTP). If only 17
 witnesses have upgraded, the hardfork waits for each one of them that is away.
