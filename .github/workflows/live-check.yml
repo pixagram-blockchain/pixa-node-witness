@@ -38,7 +38,20 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h / | tail -n 1
 
+      # With the image on Docker Hub, that one is tried, and nothing is built.
+      - name: Is the image public?
+        run: |
+          if docker pull -q pixarex/pixacore:1.32.1 > /dev/null 2>&1; then
+            echo "HUB=true" >> "$GITHUB_ENV"
+            docker image inspect -f '{{index .RepoDigests 0}}' pixarex/pixacore:1.32.1 | tee -a "$GITHUB_STEP_SUMMARY"
+            docker run --rm --entrypoint /home/hived/bin/hived pixarex/pixacore:1.32.1 --version | tail -n 1
+            docker rmi -f pixarex/pixacore:1.32.1 > /dev/null
+          else
+            echo "pixarex/pixacore:1.32.1 is not on Docker Hub yet."
+          fi
+
       - name: Build the image from pixacore's main branch
+        if: env.HUB != 'true'
         run: |
           git clone -q -b main https://github.com/pixagram-blockchain/pixacore "$RUNNER_TEMP/pixacore"
           cd "$RUNNER_TEMP/pixacore"
@@ -75,11 +88,14 @@ jobs:
       - name: Wait until both follow the head of the chain
         run: python3 .github/live/live.py wait reference operator
 
-      # The operator's `git pull` finds the release from here on.
-      - name: Paste the README's upgrade block while Docker Hub has no 1.32.1
+      - name: The operator's `git pull` finds the release from here on
         run: |
           git -C "$RUNNER_TEMP/origin.git" update-ref refs/heads/main "$NEW"
           git clone -q "$RUNNER_TEMP/origin.git" ~/operator.new
+
+      - name: Paste the README's upgrade block while Docker Hub has no 1.32.1
+        if: env.HUB != 'true'
+        run: |
           if docker manifest inspect pixarex/pixacore:1.32.1 > /dev/null 2>&1; then
             echo "The image is on Docker Hub by now: this step has nothing to show."
           else
@@ -87,6 +103,7 @@ jobs:
           fi
 
       - name: Let `docker compose pull` find the built image
+        if: env.HUB != 'true'
         run: |
           docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
           docker tag built:1.32.1 localhost:5000/pixarex/pixacore:1.32.1
